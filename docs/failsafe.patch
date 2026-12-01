@@ -1,0 +1,60 @@
+diff --git a/firmware/receiver/receiver.ino b/firmware/receiver/receiver.ino
+index a968ebb..4244ff7 100644
+--- a/firmware/receiver/receiver.ino
++++ b/firmware/receiver/receiver.ino
+@@ -15,6 +15,8 @@ const byte address[6] = "00001";
+ 
+ const int speedVal = 127;
+ char command;
++unsigned long lastPacketTime = 0;
++const unsigned long TIMEOUT_MS = 500;
+ 
+ void move(bool a1, bool a2, bool b1, bool b2) {
+   digitalWrite(AIN1, a1);
+@@ -37,8 +39,13 @@ void setup() {
+ }
+ 
+ void loop() {
+-  if (!radio.available()) return;
++  if (!radio.available()) {
++    // Failsafe: stop if the transmitter goes quiet
++    if (millis() - lastPacketTime > TIMEOUT_MS) move(0,0,0,0);
++    return;
++  }
+   radio.read(&command, sizeof(command));
++  lastPacketTime = millis();
+   switch (command) {
+     case 'F': move(1,0,1,0); break;
+     case 'B': move(0,1,0,1); break;
+diff --git a/firmware/transmitter/transmitter.ino b/firmware/transmitter/transmitter.ino
+index f2feffe..05edf8f 100644
+--- a/firmware/transmitter/transmitter.ino
++++ b/firmware/transmitter/transmitter.ino
+@@ -10,6 +10,7 @@ MPU6050 mpu;
+ const byte address[6] = "00001";
+ char command = 'S';
+ unsigned long lastSerialTime;
++bool serialMode = false;
+ 
+ void setup() {
+   Serial.begin(9600);
+@@ -27,10 +28,17 @@ void setup() {
+ 
+ void loop() {
+   if (Serial.available()) {
+-    command = Serial.read();
+-    lastSerialTime = millis();
++    char c = Serial.read();
++    // Ignore newlines and other unknown characters
++    if (c == 'F' || c == 'B' || c == 'L' || c == 'R' || c == 'S') {
++      command = c;
++      lastSerialTime = millis();
++      serialMode = true;
++    }
+   }
+   else if (millis() - lastSerialTime > 1500) {
++    // Do not carry a computer command over into gesture mode
++    if (serialMode) { command = 'S'; serialMode = false; }
+     int16_t ax, ay, az;
+     mpu.getAcceleration(&ax, &ay, &az);
+     command =

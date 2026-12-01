@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+*.log
+screen_position.txt
+# Android
+local.properties
+.gradle/
+build/
+*.apk
+*.jks
+*.keystore
+keystore.properties
+# Editors
+.vscode/
+.idea/
+.DS_Store
