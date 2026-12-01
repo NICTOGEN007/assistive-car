@@ -72,3 +72,7 @@ Video coming soon.
 | Mehfuza, Keerthana | Android application, project report and presentation |
 
 This was a college team project, built in about one week.
+
+## License
+
+Released under the [MIT License](LICENSE).
